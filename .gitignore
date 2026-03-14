@@ -1,0 +1,45 @@
+venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Ignore all contents inside each View folder by default
+/Back_View/*
+/Front_View/*
+/Left_View/*
+/Right_View/*
+
+# Whitelist exactly the items the user requested for Back_View
+!/Back_View/data/
+!/Back_View/models/
+!/Back_View/reports/
+!/Back_View/runrealtime_3.py
+!/Back_View/frame_found.py
+!/Back_View/prepare_dataset_clean_3.py
+!/Back_View/train_model_2.py
+
+# Whitelist exactly the items the user requested for Front_View
+!/Front_View/data/
+!/Front_View/models/
+!/Front_View/reports/
+!/Front_View/runrealtime_3.py
+!/Front_View/requirement.txt
+!/Front_View/frame_found.py
+!/Front_View/prepare_dataset_clean_3.py
+!/Front_View/train_model_2.py
+
+# Whitelist exactly the items the user requested for Left_View
+!/Left_View/data/
+!/Left_View/models/
+!/Left_View/runrealtime_3.py
+!/Left_View/frame_found.py
+!/Left_View/prepare_dataset_clean_3.py
+!/Left_View/train_model_2.py
+
+# Whitelist exactly the items the user requested for Right_View
+!/Right_View/data/
+!/Right_View/models/
+!/Right_View/runrealtime_3.py
+!/Right_View/frame_found.py
+!/Right_View/prepare_dataset_clean_3.py
+!/Right_View/train_model_2.py

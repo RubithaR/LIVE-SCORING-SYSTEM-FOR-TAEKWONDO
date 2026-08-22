@@ -8,7 +8,7 @@ from tensorflow.keras.models import Sequential
 from tensorflow.keras.layers import LSTM, Dense, Dropout
 from tensorflow.keras.callbacks import EarlyStopping, ModelCheckpoint
 
-# ============= CONFIG =============
+# config
 DATASET_DIR = "Left_View/dataset"
 MODEL_PATH = "Left_View/models/Left_View_Model.h5"
 LABEL_MAP_PATH = "Left_View/models/Left_View_Label.json"
@@ -17,7 +17,7 @@ LABEL_MAP_PATH = "Left_View/models/Left_View_Label.json"
 # We will use the last few videos for testing to ensure the model generalizes to new people.
 VAL_VIDEO_IDS = [11, 12, 13, ] 
 
-# ============= 1) LOAD & SPLIT DATA =============
+# load & split data
 X_train_list, y_train_list = [], []
 X_val_list, y_val_list = [], []
 
@@ -38,10 +38,9 @@ for x_path in x_files:
     y_path = x_path.replace("_X.npy", "_y.npy")
 
     if not os.path.exists(y_path):
-        print(f"⚠️  Missing y file for {filename}")
+        print(f"Missing y file for {filename}")
         continue
 
-    # Load arrays
     X_chunk = np.load(x_path)
     y_chunk = np.load(y_path)
 
@@ -57,7 +56,7 @@ for x_path in x_files:
 
 # Concatenate lists
 if not X_train_list or not X_val_list:
-    raise ValueError("❌ Missing data! Make sure you have videos 1-16 for Train and 17-20 for Val.")
+    raise ValueError("Missing data! Make sure you have videos 1-16 for Train and 17-20 for Val.")
 
 X_train = np.concatenate(X_train_list, axis=0)
 y_train_str = np.concatenate(y_train_list, axis=0)
@@ -68,7 +67,7 @@ y_val_str = np.concatenate(y_val_list, axis=0)
 print(f"\nTotal Training Samples: {X_train.shape[0]}")
 print(f"Total Validation Samples: {X_val.shape[0]}")
 
-# ============= 2) ENCODE LABELS =============
+# encode labels
 # combine both to find all unique classes
 all_labels = np.unique(np.concatenate([y_train_str, y_val_str]))
 classes = sorted(all_labels)
@@ -88,7 +87,7 @@ with open(LABEL_MAP_PATH, "w", encoding="utf-8") as f:
     json.dump({"label_to_id": label_to_id, "id_to_label": id_to_label}, f, indent=2)
 print(f"Saved label map to {LABEL_MAP_PATH}")
 
-# ============= 3) MODEL ARCHITECTURE =============
+#  model 
 N, sequence_length, feature_dim = X_train.shape
 
 model = Sequential()
@@ -105,7 +104,7 @@ model.compile(optimizer="adam",
 
 model.summary()
 
-# ============= 4) TRAINING =============
+#  training
 # We can shuffle training data internally now that it's safely separated from validation
 idx = np.random.permutation(len(X_train))
 X_train = X_train[idx]
@@ -125,4 +124,4 @@ history = model.fit(
     callbacks=callbacks
 )
 
-print(f"\n✅ Training finished. Model saved to {MODEL_PATH}")
+print(f"\nTraining finished. Model saved to {MODEL_PATH}")

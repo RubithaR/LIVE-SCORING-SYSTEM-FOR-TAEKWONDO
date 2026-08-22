@@ -1,19 +1,13 @@
 import numpy as np
 import pandas as pd
 import os
- 
- # deep learning model.
- 
-# ============= CONFIG =============
+
 T = 40  
 LHIP, RHIP = 23, 24
 NOSE = 0
 FEET = [27, 28, 29, 30, 31, 32]
 
-# NORMALIZE 
-# Crucial step. It normalizes the skeleton by moving the 0,0,0 un-centered coordinate to the center of the hips.
-#  Then it divides all coordinates by the person's height. This means your model will work perfectly for both a tall adult and a small child, 
-# or whether they are close or far from the camera!
+# normalize: center on hips, scale by height
 
 def normalize_frame(df_frame):
     df_frame = df_frame.sort_values("landmark_id")
@@ -34,16 +28,15 @@ def normalize_frame(df_frame):
 
 
 
-# NOISE AUGMENTATION 
+# noise augmentation
 def add_noise(data_seq, noise_factor=0.02):
     noise = np.random.normal(0, noise_factor, data_seq.shape)
     return data_seq + noise
 
-# PROCESS VIDEO 
-# sliding windows of length 40 frames
+# process video: sliding windows of length 40 frames
 def process_video(video_id, landmarks_file, labels_file, save_dir):
     if not os.path.exists(landmarks_file) or not os.path.exists(labels_file):
-        print(f"⚠️  Skipping Video {video_id}: Files not found.")
+        print(f"Skipping Video {video_id}: Files not found.")
         return
 
     print(f"Processing Video {video_id}...")
@@ -58,7 +51,7 @@ def process_video(video_id, landmarks_file, labels_file, save_dir):
 
     X_list, y_list = [], []
 
-    # 2. Extract Windows based on YOUR CORRECT LABELS
+    # 2. extract windows based on your correct labels
     for _, row in labels_df.iterrows():
         label = str(row["label"]).strip() # Step1, Step2, Neutral...
         start_f = int(row["start_frame"])
@@ -86,7 +79,7 @@ def process_video(video_id, landmarks_file, labels_file, save_dir):
             if valid_window:
                 base_seq = np.array(seq)
                 
-                # --- DATA AUGMENTATION (The Secret to Accuracy) ---
+                # data augmentation
                 # 1. Original
                 X_list.append(base_seq)
                 y_list.append(label)
@@ -100,7 +93,7 @@ def process_video(video_id, landmarks_file, labels_file, save_dir):
                 y_list.append(label)
 
     if len(X_list) == 0:
-        print(f"⚠️  Video {video_id}: No valid windows.")
+        print(f"Video {video_id}: No valid windows.")
         return
 
     X = np.stack(X_list, axis=0)
@@ -108,20 +101,17 @@ def process_video(video_id, landmarks_file, labels_file, save_dir):
 
     np.save(os.path.join(save_dir, f"video{video_id}_X.npy"), X)
     np.save(os.path.join(save_dir, f"video{video_id}_y.npy"), y)
-    print(f"✅  Video {video_id}: Saved {len(y)} samples.")
+    print(f"Video {video_id}: Saved {len(y)} samples.")
 
-
-
-#  windows as .npy files.
 
 if __name__ == "__main__":
     DATASET_DIR = "dataset"
     os.makedirs(DATASET_DIR, exist_ok=True)
 
-    # UPDATE TO 20
+    # update to 20
     TOTAL_VIDEOS = 14
     
     for i in range(1, TOTAL_VIDEOS + 1):
         l_path = f"out/landmarks_{i}.csv"
-        lbl_path = f"data/labels_{i}.csv" # Reading your CORRECT files
+        lbl_path = f"data/labels_{i}.csv" # reading your correct files
         process_video(i, l_path, lbl_path, DATASET_DIR)

@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 import mediapipe as mp
 
-# --- MediaPipe Tasks aliases
+# mediapipe tasks aliases
 BaseOptions = mp.tasks.BaseOptions
 VisionRunningMode = mp.tasks.vision.RunningMode
 PoseLandmarker = mp.tasks.vision.PoseLandmarker
@@ -113,7 +113,7 @@ def main():
     # Sampling state
     src_idx = 0                 # index over all source frames read
     out_idx = 0                 # index over output frames after target-fps sampling
-    next_keep_src = 0           # next source frame index to KEEP (computed from src_fps:target_fps ratio)
+    next_keep_src = 0           # next source frame index to keep (computed from src_fps:target_fps ratio)
     # If src_fps unknown, keep every frame and assign target-fps timestamps
     ratio = (src_fps / args.target_fps) if (src_fps > 0 and args.target_fps > 0) else 1.0
 
@@ -142,7 +142,7 @@ def main():
                 keep_this = True
 
             if keep_this:
-                # Timestamp aligned to TARGET FPS (e.g., 30 fps)
+                # timestamp aligned to target FPS (e.g., 30 fps)
                 ts_ms = int((out_idx / args.target_fps) * 1000) if args.target_fps > 0 else int((src_idx / (src_fps or 30.0)) * 1000)
 
                 mpimg = to_mp_image(frame)
@@ -184,7 +184,7 @@ def main():
                             "world_z": p_w.z
                         })
 
-                # ---- Save frames as images (raw and/or annotated) ----
+                # save frames as images (raw and/or annotated)
                 if args.save_stride > 0 and (out_idx % args.save_stride == 0):
                     fname = f"frame_{out_idx:0{pad}d}.jpg"
                     if args.save_raw_dir:

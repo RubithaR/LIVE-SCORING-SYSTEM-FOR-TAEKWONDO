@@ -4,13 +4,13 @@ import numpy as np
 import pandas as pd
 import mediapipe as mp
 
-# --- MediaPipe Tasks aliases
+# MediaPipe Tasks
 BaseOptions = mp.tasks.BaseOptions
 VisionRunningMode = mp.tasks.vision.RunningMode
 PoseLandmarker = mp.tasks.vision.PoseLandmarker
 PoseLandmarkerOptions = mp.tasks.vision.PoseLandmarkerOptions
 
-# Landmark indices (MediaPipe Pose: 33 pts)
+# Landmark (MediaPipe Pose: 33 pts)
 NOSE = 0
 LEFT_ANKLE, RIGHT_ANKLE = 27, 28
 LEFT_HEEL, RIGHT_HEEL = 29, 30
@@ -26,7 +26,7 @@ def to_mp_image(bgr):
 def euclidean3(p1, p2):
     return math.sqrt((p1.x - p2.x)**2 + (p1.y - p2.y)**2 + (p1.z - p2.z)**2)
 
-# calculate joint angles 
+# calculate joint angles
 def angle_3pts(a, b, c):
     a = np.array(a); b = np.array(b); c = np.array(c)
     ab = a - b; cb = c - b
@@ -91,7 +91,7 @@ def main():
     total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0)
     pad = max(5, len(str(total_frames)))  # zero-padding for filenames
 
-    # Informative warnings
+    
     if src_fps <= 0:
         print("[warn] Source FPS unknown; will treat each frame as consecutive and normalize timestamps to target fps.")
     elif src_fps < args.target_fps:
@@ -108,17 +108,14 @@ def main():
         output_segmentation_masks=False
     )
 
- # It normalizes the FPS to exactly 30 FPS. This ensures that slow-motion or 60 FPS 
- # videos don't mess up the speed of your movements during training.
-
+    # normalize sampling to target fps so slow-mo/60fps footage doesn't skew training speed
     rows = []
     height_samples, height_done = [], False
 
     # Sampling state
-    src_idx = 0                 # index over all source frames read
-    out_idx = 0                 # index over output frames after target-fps sampling
-    next_keep_src = 0           # next source frame index to KEEP (computed from src_fps:target_fps ratio)
-    # If src_fps unknown, keep every frame and assign target-fps timestamps
+    src_idx = 0                 
+    out_idx = 0                 
+    next_keep_src = 0           
     ratio = (src_fps / args.target_fps) if (src_fps > 0 and args.target_fps > 0) else 1.0
 
     t0 = time.time()
@@ -139,9 +136,7 @@ def main():
                 # Keep frames at approximately every 'ratio' indices:
                 # keep when src_idx crosses round(out_idx * ratio)
                 expected_src_for_out = int(round(out_idx * ratio))
-               
-               #  MediaPipe to get 33 3D landmarks (x, y, z).
-               #  It also estimates the person's height in the first few frames.
+
                 if src_idx >= expected_src_for_out:
                     keep_this = True
             else:
@@ -149,7 +144,7 @@ def main():
                 keep_this = True
 
             if keep_this:
-                # Timestamp aligned to TARGET FPS (e.g., 30 fps)
+                # timestamp aligned to target fps (e.g., 30 fps)
                 ts_ms = int((out_idx / args.target_fps) * 1000) if args.target_fps > 0 else int((src_idx / (src_fps or 30.0)) * 1000)
 
                 mpimg = to_mp_image(frame)
@@ -191,7 +186,6 @@ def main():
                             "world_z": p_w.z
                         })
 
-                # ---- Save frames as images (raw and/or annotated) ----
                 if args.save_stride > 0 and (out_idx % args.save_stride == 0):
                     fname = f"frame_{out_idx:0{pad}d}.jpg"
                     if args.save_raw_dir:
@@ -200,7 +194,6 @@ def main():
                         annotated = draw_keypoints(frame, lms_img)
                         cv2.imwrite(os.path.join(args.save_annotated_dir, fname), annotated)
 
-                # optional on-screen preview
                 if args.preview:
                     vis = draw_keypoints(frame, lms_img)
                     y0 = 30
@@ -217,8 +210,7 @@ def main():
                 out_idx += 1
                 kept += 1
 
-            src_idx += 1  # always advance source index
-
+            src_idx += 1  
     cap.release()
     if args.preview:
         cv2.destroyAllWindows()
@@ -241,7 +233,7 @@ def main():
     if args.save_annotated_dir:
         print(f"Saved annotated frames to: {args.save_annotated_dir}")
 
-    # Summary
+    # summary
     src_fps_str = f"{src_fps:.2f}" if src_fps > 0 else "unknown"
     print(f"[summary] source frames: {src_idx}, kept (normalized): {kept}")
     print(f"[summary] declared src FPS: {src_fps_str}, target FPS: {args.target_fps:.2f}")

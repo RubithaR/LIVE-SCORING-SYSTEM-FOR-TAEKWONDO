@@ -6,20 +6,20 @@ from collections import deque
 import mediapipe as mp
 from tensorflow.keras.models import load_model
 
-# ---------------- CONFIG ----------------
+# config
 MODEL_PATH = "Right_View/models/Right_View_Model.h5"
 LABEL_MAP_PATH = "Right_View/models/Right_View_Label.json"
 
 T = 40              
 STRIDE = 3          
 
-# === ADAPTIVE THRESHOLDS ===
-TARGET_THRESH = 0.40   # Low threshold for Expected Step (helps catch Step 14)
-SKIP_THRESH   = 0.80   # High threshold for Skips
+# adaptive thresholds
+TARGET_THRESH = 0.40   # low threshold for expected step (helps catch step 14)
+SKIP_THRESH   = 0.80   # high threshold for skips
 
 EXPECTED_SEQUENCE = [f"step{i}" for i in range(1, 22)]
 
-# --------------- SETUP ---------------
+# setup
 print("Loading model...")
 model = load_model(MODEL_PATH)
 with open(LABEL_MAP_PATH, "r", encoding="utf-8") as f:
@@ -44,7 +44,7 @@ def normalize_landmarks(landmarks):
     if height < 1e-6: height = 1.0
     return (P_center / height).reshape(-1)
 
-# --- UPDATED: CLEAN SEGMENT LOGIC (NO OVERLAPS) ---
+# clean segment logic, no overlaps
 def compress_segments_clean(centers, labels, min_frames=5):
     segments = []
     if not centers: return segments
@@ -60,22 +60,22 @@ def compress_segments_clean(centers, labels, min_frames=5):
         if lab == current_label:
             probs.append(prob)
         else:
-            # End of previous segment
+            # end of previous segment
             end_center = centers[i-1]
             duration = len(probs) * STRIDE
             
             if duration >= min_frames:
-                # RAW Start/End
+                # raw start/end
                 s_frame = start_center - T//2
                 e_frame = end_center + T//2
                 
-                # CLEANUP: Ensure no overlap with previous segment
+                # cleanup: ensure no overlap with previous segment
                 if segments:
                     last_end = segments[-1]['end_frame']
                     if s_frame <= last_end:
                         s_frame = last_end + 1
                 
-                # Only add if valid duration remains
+                # only add if valid duration remains
                 if e_frame > s_frame:
                     segments.append({
                         "label": current_label,
@@ -88,7 +88,7 @@ def compress_segments_clean(centers, labels, min_frames=5):
             start_center = frame
             probs = [prob]
 
-    # Final segment
+    # final segment
     end_center = centers[-1]
     if len(probs) * STRIDE >= min_frames:
         s_frame = start_center - T//2
@@ -109,11 +109,10 @@ def compress_segments_clean(centers, labels, min_frames=5):
     return [s for s in segments if s["avg_prob"] >= 0.50]
 
 def analyze_sequence(segments):
-    print("\n---------------- CLEAN TIMELINE (No Overlaps) ----------------")
     for s in segments:
         print(f"{s['label']:>8} | Frames: {s['start_frame']:4d} - {s['end_frame']:4d} | Conf: {int(s['avg_prob']*100)}%")
 
-# ---------------- MAIN ----------------
+# main
 def run_video(video_path):
     cap = cv2.VideoCapture(video_path)
     os.makedirs("frames", exist_ok=True)
@@ -122,7 +121,7 @@ def run_video(video_path):
     prediction_smooth = deque(maxlen=5) 
     frame_idx = 0
     
-    # Data collectors for Timeline
+    # data collectors for timeline
     windows_centers = []
     windows_labels = []
 
@@ -167,12 +166,12 @@ def run_video(video_path):
                 current_label = label
                 current_prob = prob
 
-                # --- 1. COLLECT TIMELINE DATA ---
+                # 1. collect timeline data
                 center_frame = frame_idx - T // 2
                 windows_centers.append(center_frame)
                 windows_labels.append((label, prob))
 
-                # --- 2. STABILITY FILTER ---
+                # 2. stability filter
                 if label == last_detected:
                     consecutive_count += 1
                 else:
@@ -183,7 +182,7 @@ def run_video(video_path):
                     raw_debug_log.append(f"{label} ({int(prob*100)}%)")
                     last_raw_label = label
 
-                # --- 3. SCORING LOGIC ---
+                # 3. scoring logic
                 if consecutive_count >= STABILITY_REQ and label not in ["neutral", "start"] and stage_idx < len(EXPECTED_SEQUENCE):
                     
                     expected_step = EXPECTED_SEQUENCE[stage_idx]
@@ -192,7 +191,7 @@ def run_video(video_path):
                     except:
                         det_idx = -1
 
-                    # A. CORRECT
+                    # a. correct
                     if label == expected_step:
                         if prob >= TARGET_THRESH:
                             if not action_log or action_log[-1] != f"Good: {label}":
@@ -204,10 +203,10 @@ def run_video(video_path):
                                 if label != last_saved_step:
                                     img_name = f"Back_View/frames/{label}.jpg"
                                     cv2.imwrite(img_name, frame)
-                                    print(f"📸 Saved image: {img_name}")
+                                    print(f"Saved image: {img_name}")
                                     last_saved_step = label
 
-                    # B. SKIPPED (Strict)
+                    # b. skipped (strict)
                     elif det_idx > stage_idx:
                         if prob >= SKIP_THRESH:
                             if (det_idx - stage_idx) <= 2:
@@ -241,9 +240,9 @@ def run_video(video_path):
     cap.release()
     cv2.destroyAllWindows()
 
-    # ---------------- REPORT ----------------
+    # report
     
-    # Run the NEW Clean Timeline function
+    # run the clean timeline function
     segments = compress_segments_clean(windows_centers, windows_labels)
     analyze_sequence(segments)
 
@@ -251,16 +250,16 @@ def run_video(video_path):
     print("             FINAL SCORE REPORT")
     print("="*50)
     print(f"Final Score: {score} / 21")
-    if score == 21: print("Result: 🏆 PERFECT!")
-    elif score >= 15: print("Result: 🥈 GOOD JOB")
-    else: print("Result: 🥉 NEEDS PRACTICE")
+    if score == 21: print("Result: PERFECT!")
+    elif score >= 15: print("Result: GOOD JOB")
+    else: print("Result: NEEDS PRACTICE")
 
     print("\n--- Scoring Log ---")
     for event in action_log:
         print(event)
 
     missing = [s for s in EXPECTED_SEQUENCE if s not in [l.split(": ")[1] for l in action_log if "Good" in l]]
-    if missing: print(f"\n❌ Missed: {missing}")
+    if missing: print(f"\nMissed: {missing}")
 
 if __name__ == "__main__":
     run_video("Right_View/video/1.mov")

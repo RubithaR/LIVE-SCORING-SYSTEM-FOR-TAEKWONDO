@@ -21,11 +21,11 @@ REPORT_DIR = "Front_View/reports"
 
 # Define which videos go to validation (Test set)
 # We will use the last few videos for testing to ensure the model generalizes to new people.
-VAL_VIDEO_IDS = [11, 12, 13, ] 
+VAL_VIDEO_IDS = [11, 12, 13, ]
 TEST_VIDEO_IDS = [14, 15]      # Final test set
 
 os.makedirs(REPORT_DIR, exist_ok=True)
-# 1) LOAD & SPLIT DATA 
+# 1) load & split data
 X_train_list, y_train_list = [], []
 X_val_list, y_val_list = [], []
 X_test_list, y_test_list = [], []
@@ -39,10 +39,10 @@ for x_path in x_files:
     # Extract Video ID from filename (e.g., "dataset\video14_X.npy" -> 14)
     filename = os.path.basename(x_path)
     video_id_match = re.search(r'video(\d+)_X.npy', filename)
-    
+
     if not video_id_match:
         continue
-        
+
     video_id = int(video_id_match.group(1))
     y_path = x_path.replace("_X.npy", "_y.npy")
 
@@ -59,9 +59,9 @@ for x_path in x_files:
         print(f"   Example: Video {video_id} -> VALIDATION ({len(y_chunk)} samples)")
         X_val_list.append(X_chunk)
         y_val_list.append(y_chunk)
-    
+
     elif video_id in TEST_VIDEO_IDS:
-        print(f"Video {video_id} → TEST")
+        print(f"Video {video_id} -> TEST")
         X_test_list.append(X_chunk)
         y_test_list.append(y_chunk)
     else:
@@ -87,7 +87,7 @@ print("Train:", X_train.shape)
 print("Val:", X_val.shape)
 print("Test:", X_test.shape)
 
-
+# 2) encode labels
 # combine both to find all unique classes
 all_labels = np.unique(np.concatenate([y_train_str, y_val_str]))
 classes = sorted(all_labels)
@@ -108,7 +108,7 @@ with open(LABEL_MAP_PATH, "w", encoding="utf-8") as f:
     json.dump({"label_to_id": label_to_id, "id_to_label": id_to_label}, f, indent=2)
 print(f"Saved label map to {LABEL_MAP_PATH}")
 
-
+# 3) model architecture
 N, sequence_length, feature_dim = X_train.shape
 
 model = Sequential()
@@ -125,7 +125,7 @@ model.compile(optimizer="adam",
 
 model.summary()
 
-
+# 4) training
 # We can shuffle training data internally now that it's safely separated from validation
 idx = np.random.permutation(len(X_train))
 X_train = X_train[idx]
@@ -148,20 +148,22 @@ history = model.fit(
 print(f"\n Training finished. Model saved to {MODEL_PATH}")
 
 
-
+# 5) test accuracy
 test_loss, test_acc = model.evaluate(X_test, y_test)
-
+print("\n==============================")
+print("   FINAL TEST ACCURACY")
+print("==============================")
 print("Test Accuracy:", test_acc)
 print("Test Loss:", test_loss)
 
 
-
+# predictions
 
 y_pred_train = np.argmax(model.predict(X_train), axis=1)
 y_pred_test  = np.argmax(model.predict(X_test), axis=1)
 
 
-
+# classification reports
 
 unique_train_labels = np.unique(y_train)
 
@@ -212,7 +214,7 @@ for i, cls in enumerate(classes):
 with open(os.path.join(REPORT_DIR, "per_class_accuracy.json"), "w") as f:
     json.dump(per_class_acc, f, indent=2)
 
-
+# 9) plots
 plt.figure()
 plt.plot(history.history["accuracy"], label="Train Acc")
 plt.plot(history.history["val_accuracy"], label="Val Acc")
@@ -232,4 +234,4 @@ plt.savefig(os.path.join(REPORT_DIR, "loss_curve.png"))
 plt.close()
 
 print("\nSaved accuracy and loss plots.")
-
+print("\nALL DONE - TRAIN, VAL, TEST, REPORTS, PLOTS")

@@ -131,7 +131,9 @@ print("\nTraining complete! Model saved.")
 
 # test accuracy
 test_loss, test_acc = model.evaluate(X_test, y_test)
-
+print("\n==============================")
+print("   FINAL TEST ACCURACY")
+print("==============================")
 print("Test Accuracy:", test_acc)
 print("Test Loss:", test_loss)
 
@@ -173,6 +175,9 @@ with open(os.path.join(REPORT_DIR, "test_classification_report.json"), "w") as f
 
 print("\nSaved classification reports.")
 
+print("\n==============================")
+print("     PER-CLASS ACCURACY")
+print("==============================")
 
 per_class_acc = {}
 for i, cls in enumerate(classes):
@@ -205,4 +210,5 @@ plt.savefig(os.path.join(REPORT_DIR, "loss_curve.png"))
 plt.close()
 
 print("\nSaved accuracy and loss plots.")
+print("\nALL DONE - TRAIN, VAL, TEST, REPORTS, PLOTS")
 
